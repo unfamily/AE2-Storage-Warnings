@@ -34,6 +34,10 @@ import net.unfamily.ae2_storage_warnings.settings.PlayerWarningPreferences;
  * Terminal sub-screen: toggles capacity warnings per {@link AEKeyType}.
  */
 public class WarningTypeConfigScreen<C extends AEBaseMenu, P extends AEBaseScreen<C>> extends AESubScreen<C, P> {
+    private static final int PADDING = 6;
+    private static final int KEY_TYPE_SPACING = AECheckbox.SIZE + PADDING;
+    private static final int DEFAULT_KEYTYPES_TOP = 20;
+
     private final WarningTypeCheckboxes keyTypesWidget = new WarningTypeCheckboxes();
 
     public WarningTypeConfigScreen(P parent) {
@@ -46,6 +50,9 @@ public class WarningTypeConfigScreen<C extends AEBaseMenu, P extends AEBaseScree
         widgets.add("keytypes", keyTypesWidget);
         setTextContent("dialog_title",
                 Component.translatable("gui.ae2_storage_warnings.warning_types.title"));
+        // Style JSON omits generatedBackground.height (defaults to 0). Apply the real
+        // height before the first layout so the dialog is centered on first open.
+        applyDialogHeight();
     }
 
     @Override
@@ -63,9 +70,25 @@ public class WarningTypeConfigScreen<C extends AEBaseMenu, P extends AEBaseScree
         return PageAnchor.page(StorageWarningsGuide.WARNINGS_PAGE);
     }
 
+    private int computeDialogHeight() {
+        Integer top = this.style.getWidget("keytypes").getTop();
+        int keyTypesTop = top != null ? top : DEFAULT_KEYTYPES_TOP;
+        return keyTypesTop + AEKeyTypes.getAll().size() * KEY_TYPE_SPACING + PADDING;
+    }
+
+    private void applyDialogHeight() {
+        setHeight(computeDialogHeight());
+    }
+
     private void setHeight(int height) {
         this.style.getGeneratedBackground().setHeight(height);
         this.imageHeight = height;
+    }
+
+    @Override
+    protected void init() {
+        applyDialogHeight();
+        super.init();
     }
 
     @Override
@@ -79,9 +102,6 @@ public class WarningTypeConfigScreen<C extends AEBaseMenu, P extends AEBaseScree
     }
 
     private class WarningTypeCheckboxes implements ICompositeWidget {
-        private static final int PADDING = 6;
-        private static final int KEY_TYPE_SPACING = AECheckbox.SIZE + PADDING;
-
         private Rect2i bounds = new Rect2i(0, 0, 0, 0);
         private final Map<AEKeyType, AECheckbox> checkboxes = new LinkedHashMap<>();
 
@@ -117,8 +137,7 @@ public class WarningTypeConfigScreen<C extends AEBaseMenu, P extends AEBaseScree
                 yPos += KEY_TYPE_SPACING;
             }
 
-            int height = this.bounds.getY() + AEKeyTypes.getAll().size() * KEY_TYPE_SPACING + PADDING;
-            WarningTypeConfigScreen.this.setHeight(height);
+            WarningTypeConfigScreen.this.applyDialogHeight();
         }
     }
 }
